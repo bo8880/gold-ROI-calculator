@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gold Price Investment Calculator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, 'Times New Roman', serif; background: #fafaf8; color: #1a1a1a; padding: 2rem 1rem; }
+  .calculator { max-width: 780px; margin: 0 auto; }
+  h2 { font-size: 1.4rem; font-weight: 600; margin-bottom: 0.3rem; }
+  .subtitle { font-size: 0.88rem; color: #666; margin-bottom: 1.8rem; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; }
+  .tab { font-size: 0.85rem; padding: 6px 18px; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; background: #fff; color: #666; transition: all 0.15s; }
+  .tab.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+  .section-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #888; margin-bottom: 1rem; border-bottom: 1px solid #e8e5df; padding-bottom: 6px; margin-top: 1.4rem; }
+  .section-label:first-of-type { margin-top: 0; }
+  .row { display: flex; align-items: center; gap: 12px; margin-bottom: 0.9rem; }
+  .row label { font-size: 0.85rem; color: #555; min-width: 210px; }
+  .row input[type=range] { flex: 1; -webkit-appearance: none; appearance: none; height: 4px; background: #ddd; border-radius: 2px; outline: none; }
+  .row input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #BA7517; cursor: pointer; }
+  .row input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #BA7517; cursor: pointer; border: none; }
+  .val { font-size: 0.88rem; font-weight: 600; min-width: 90px; text-align: right; color: #1a1a1a; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 1.5rem 0; }
+  .mc { background: #fff; border: 1px solid #e8e5df; border-radius: 8px; padding: 1rem 1.1rem; }
+  .ml { font-size: 0.7rem; color: #888; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .mv { font-size: 1.35rem; font-weight: 600; color: #1a1a1a; }
+  .ms { font-size: 0.7rem; color: #aaa; margin-top: 3px; }
+  .pos { color: #0f6e56; }
+  .neg { color: #a32d2d; }
+  .chart-wrap { position: relative; width: 100%; height: 250px; margin-top: 0.5rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 8px; font-size: 0.78rem; color: #666; }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .note { font-size: 0.75rem; color: #999; margin-top: 0.8rem; line-height: 1.6; }
+  .note a { color: #BA7517; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+</style>
+</head>
+<body>
+<div class="calculator">
+  <h2>Gold Price Investment Calculator</h2>
+  <p class="subtitle">Model your gold ROI and explore price scenarios based on 2026 geopolitical outlooks.</p>
+ 
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('roi')">Gold ROI Calculator</div>
+    <div class="tab" onclick="switchTab('scenario')">Price Scenario Planner</div>
+  </div>
+ 
+  <div id="tab-roi" class="tab-content active">
+    <div class="section-label">Your Gold Investment</div>
+    <div class="row"><label>Amount invested ($)</label><input type="range" id="invest" min="1000" max="200000" value="10000" step="1000"><span class="val" id="invest-out">$10,000</span></div>
+    <div class="row"><label>Buy price per oz ($)</label><input type="range" id="buyprice" min="1000" max="6000" value="5175" step="25"><span class="val" id="buyprice-out">$5,175</span></div>
+    <div class="row"><label>Target / sell price ($)</label><input type="range" id="sellprice" min="1000" max="8000" value="6300" step="25"><span class="val" id="sellprice-out">$6,300</span></div>
+    <div class="row"><label>Holding period (years)</label><input type="range" id="holdyears" min="1" max="20" value="2" step="1"><span class="val" id="holdyears-out">2 yrs</span></div>
+    <div class="row"><label>Portfolio allocation (%)</label><input type="range" id="alloc" min="1" max="30" value="10" step="1"><span class="val" id="alloc-out">10%</span></div>
+ 
+    <div class="metrics">
+      <div class="mc"><div class="ml">Oz Purchased</div><div class="mv" id="m-oz">—</div><div class="ms">at buy price</div></div>
+      <div class="mc"><div class="ml">Total Return</div><div class="mv" id="m-ret">—</div><div class="ms">gain / loss</div></div>
+      <div class="mc"><div class="ml">ROI</div><div class="mv" id="m-roi">—</div><div class="ms">return on investment</div></div>
+      <div class="mc"><div class="ml">CAGR</div><div class="mv" id="m-cagr">—</div><div class="ms">annualized return</div></div>
+    </div>
+ 
+    <div class="section-label">Value Over Time</div>
+    <div class="legend">
+      <span><span class="dot" style="background:#BA7517;"></span>Gold value</span>
+      <span><span class="dot" style="background:#2a5caa;"></span>Cost basis</span>
+    </div>
+    <div class="chart-wrap"><canvas id="roiChart"></canvas></div>
+    <p class="note">Current spot price ~$5,175/oz (April 2026). J.P. Morgan year-end 2026 target: $6,300/oz. Deutsche Bank target: $6,000/oz. Does not account for storage fees, dealer premiums, or capital gains tax. This calculator is for educational purposes only and does not constitute financial advice.</p>
+  </div>
+ 
+  <div id="tab-scenario" class="tab-content">
+    <div class="section-label">Scenario Assumptions</div>
+    <div class="row"><label>Investment amount ($)</label><input type="range" id="s-invest" min="1000" max="200000" value="10000" step="1000"><span class="val" id="s-invest-out">$10,000</span></div>
+    <div class="row"><label>Current price per oz ($)</label><input type="range" id="s-current" min="4000" max="6500" value="5175" step="25"><span class="val" id="s-current-out">$5,175</span></div>
+ 
+    <div class="metrics">
+      <div class="mc"><div class="ml">Bear (-15%)</div><div class="mv neg" id="s-bear">—</div><div class="ms">ceasefire / de-escalation</div></div>
+      <div class="mc"><div class="ml">Base (+10%)</div><div class="mv" id="s-base">—</div><div class="ms">status quo / slow resolution</div></div>
+      <div class="mc"><div class="ml">Bull (+22%)</div><div class="mv pos" id="s-bull">—</div><div class="ms">conflict widens / inflation</div></div>
+      <div class="mc"><div class="ml">Extreme (+45%)</div><div class="mv pos" id="s-extreme">—</div><div class="ms">regional escalation</div></div>
+    </div>
+ 
+    <div class="section-label">Scenario Comparison</div>
+    <div class="legend">
+      <span><span class="dot" style="background:#a32d2d;"></span>Bear</span>
+      <span><span class="dot" style="background:#2a5caa;"></span>Base</span>
+      <span><span class="dot" style="background:#BA7517;"></span>Bull</span>
+      <span><span class="dot" style="background:#0f6e56;"></span>Extreme</span>
+    </div>
+    <div class="chart-wrap"><canvas id="scenChart"></canvas></div>
+    <p class="note">Scenarios based on analyst forecasts and World Gold Council historical conflict data. Bear = rapid ceasefire similar to June 2025 12-day war. Extreme = prolonged Strait of Hormuz closure through summer 2026. Past performance does not guarantee future results.</p>
+  </div>
+</div>
+ 
+<script>
+let roiChart, scenChart;
+function fmt(n) { return '$' + Math.abs(Math.round(n)).toLocaleString(); }
+function fmtSigned(n) { return (n >= 0 ? '+$' : '-$') + Math.abs(Math.round(n)).toLocaleString(); }
+ 
+function switchTab(t) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + t).classList.add('active');
+  document.querySelectorAll('.tab').forEach((el, i) => el.classList.toggle('active', (i===0&&t==='roi')||(i===1&&t==='scenario')));
+  if (t === 'scenario') computeScenario();
+}
+ 
+function computeROI() {
+  const invest = +document.getElementById('invest').value;
+  const buy    = +document.getElementById('buyprice').value;
+  const sell   = +document.getElementById('sellprice').value;
+  const years  = +document.getElementById('holdyears').value;
+  const oz = invest / buy;
+  const finalVal = oz * sell;
+  const gain = finalVal - invest;
+  const roi  = ((gain / invest) * 100).toFixed(1);
+  const cagr = (((Math.pow(finalVal / invest, 1 / years)) - 1) * 100).toFixed(1);
+ 
+  document.getElementById('m-oz').textContent = oz.toFixed(2);
+  const retEl  = document.getElementById('m-ret');  retEl.textContent  = fmtSigned(gain); retEl.className  = 'mv ' + (gain >= 0 ? 'pos' : 'neg');
+  const roiEl  = document.getElementById('m-roi');  roiEl.textContent  = roi  + '%';      roiEl.className  = 'mv ' + (+roi  >= 0 ? 'pos' : 'neg');
+  const cagrEl = document.getElementById('m-cagr'); cagrEl.textContent = cagr + '%';      cagrEl.className = 'mv ' + (+cagr >= 0 ? 'pos' : 'neg');
+ 
+  const labels = [], goldVals = [], costLine = [];
+  for (let y = 0; y <= years; y++) {
+    labels.push('Yr ' + y);
+    goldVals.push(Math.round(oz * (buy + (sell - buy) * (y / years))));
+    costLine.push(Math.round(invest));
+  }
+  const data = { labels, datasets: [
+    { label: 'Gold value', data: goldVals, borderColor: '#BA7517', backgroundColor: 'rgba(186,117,23,0.1)', fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 },
+    { label: 'Cost basis', data: costLine, borderColor: '#2a5caa', backgroundColor: 'rgba(42,92,170,0.05)', fill: true, tension: 0, pointRadius: 0, borderWidth: 1.5, borderDash: [4,4] }
+  ]};
+  const opts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: {
+    x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#999' } },
+    y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { size: 11 }, color: '#999', callback: v => '$' + (v >= 1000 ? (v/1000).toFixed(0)+'K' : v) } }
+  }};
+  if (roiChart) { roiChart.data = data; roiChart.update(); }
+  else roiChart = new Chart(document.getElementById('roiChart'), { type: 'line', data, options: opts });
+}
+ 
+function computeScenario() {
+  const invest = +document.getElementById('s-invest').value;
+  const scenarios = [
+    { id: 's-bear',    pct: -0.15 },
+    { id: 's-base',    pct:  0.10 },
+    { id: 's-bull',    pct:  0.22 },
+    { id: 's-extreme', pct:  0.45 },
+  ];
+  const vals = scenarios.map(s => {
+    const val = Math.round(invest * (1 + s.pct));
+    const gain = val - invest;
+    const el = document.getElementById(s.id);
+    el.textContent = fmtSigned(gain);
+    el.className = 'mv ' + (gain >= 0 ? 'pos' : 'neg');
+    return val;
+  });
+  const data = {
+    labels: ['Bear (-15%)', 'Base (+10%)', 'Bull (+22%)', 'Extreme (+45%)'],
+    datasets: [{ data: vals, backgroundColor: ['#a32d2d','#2a5caa','#BA7517','#0f6e56'], borderRadius: 4 }]
+  };
+  const opts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: {
+    x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#999' } },
+    y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { size: 11 }, color: '#999', callback: v => '$' + (v/1000).toFixed(0)+'K' } }
+  }};
+  if (scenChart) { scenChart.data = data; scenChart.update(); }
+  else scenChart = new Chart(document.getElementById('scenChart'), { type: 'bar', data, options: opts });
+}
+ 
+const roiIds  = ['invest','buyprice','sellprice','holdyears','alloc'];
+const roiOuts = ['invest-out','buyprice-out','sellprice-out','holdyears-out','alloc-out'];
+const roiFmts = [v=>'$'+parseInt(v).toLocaleString(), v=>'$'+parseInt(v).toLocaleString(), v=>'$'+parseInt(v).toLocaleString(), v=>v+' yrs', v=>v+'%'];
+roiIds.forEach((id,i) => { document.getElementById(id).addEventListener('input', function() { document.getElementById(roiOuts[i]).textContent = roiFmts[i](this.value); computeROI(); }); });
+ 
+['s-invest','s-current'].forEach(id => {
+  document.getElementById(id).addEventListener('input', function() {
+    document.getElementById(id+'-out').textContent = '$' + parseInt(this.value).toLocaleString();
+    computeScenario();
+  });
+});
+ 
+computeROI();
+</script>
+</body>
+</html>
